@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volumetric Weight Calculator – Dimensional Weight for Shipping</title>
+  <meta
+    name="description"
+    content="Calculate volumetric (dimensional) weight in kg or lbs for parcels and shipping. Compare actual weight vs. volumetric weight to estimate billable courier charges fast."
+  />
+  <link
+    rel="canonical"
+    href="https://heymicrotools.pages.dev/volumetric-weight-calculator.html"
+  />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Volumetric Weight Calculator",
+      "url": "https://heymicrotools.pages.dev/volumetric-weight-calculator.html",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How is volumetric weight calculated?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Multiply package length, width, and height, then divide by the carrier's volumetric divisor (commonly 5000 for centimeters and kilograms, or 139 for inches and pounds)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do couriers charge by volumetric weight instead of actual weight?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Large, lightweight boxes take up valuable cargo space in planes, vans, and containers. Carriers often bill whichever is greater between actual scale weight and volumetric weight."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I change the divisor for my courier or air vs. ground rate?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Different carriers and shipping methods use different divisors such as 4000, 5000, or 6000 for metric shipments, so you can enter your carrier's exact divisor."
+          }
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #141b24;
+      --muted: #556273;
+      --border: #dce3ec;
+      --accent: #0f5c9e;
+      --accent-soft: #eef5fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.85rem; line-height: 1.25; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    h3 { margin: 16px 0 6px; font-size: 1.05rem; }
+    p.lead { margin: 0 0 18px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .result {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #c6dcf2;
+      display: none;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.82rem; color: var(--muted); }
+    .stat-value { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .error { color: #b42318; font-size: 0.9rem; margin-top: 10px; min-height: 20px; }
+    code {
+      background: #eef2f6;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>Volumetric Weight Calculator</h1>
+      <p class="lead">
+        Estimate package dimensional (volumetric) weight and compare it against actual scale weight to see which weight a carrier is likely to bill.
+      </p>
+
+      <form id="vol-form">
+        <div class="grid">
+          <div>
+            <label for="unit-system">Measurement System</label>
+            <select id="unit-system">
+              <option value="metric" selected>Metric (cm &amp; kg)</option>
+              <option value="imperial">Imperial (in &amp; lbs)</option>
+            </select>
+          </div>
+          <div>
+            <label for="divisor">Volumetric Divisor</label>
+            <input id="divisor" type="number" step="any" min="1" value="5000" required />
+          </div>
+          <div>
+            <label for="actual-weight" id="actual-label">Actual Weight (kg, optional)</label>
+            <input id="actual-weight" type="number" step="any" min="0" placeholder="e.g. 2.5" />
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top: 14px;">
+          <div>
+            <label for="length" id="len-label">Length (cm)</label>
+            <input id="length" type="number" step="any" min="0.01" placeholder="e.g. 40" required />
+          </div>
+          <div>
+            <label for="width" id="wid-label">Width (cm)</label>
+            <input id="width" type="number" step="any" min="0.01" placeholder="e.g. 30" required />
+          </div>
+          <div>
+            <label for="height" id="hei-label">Height (cm)</label>
+            <input id="height" type="number" step="any" min="0.01" placeholder="e.g. 25" required />
+          </div>
+        </div>
+
+        <div id="err-msg" class="error" role="alert"></div>
+
+        <div class="actions">
+          <button type="submit">Calculate Volumetric Weight</button>
+          <button type="button" class="secondary" id="reset-btn">Reset</button>
+        </div>
+      </form>
+
+      <div id="result-box" class="result" aria-live="polite">
+        <strong>Calculation Summary</strong>
+        <div class="result-grid">
+          <div class="stat-box">
+            <div class="stat-label">Volumetric Weight</div>
+            <div class="stat-value" id="vol-weight">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Chargeable / Billable Weight</div>
+            <div class="stat-value" id="bill-weight">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Billed Basis</div>
+            <div class="stat-value" id="bill-basis">-</div>
+          </div>
+        </div>
+        <p id="note-text" style="margin: 12px 0 0; font-size: 0.9rem; color: var(--muted);"></p>
+      </div>
+    </section>
+
+    <article class="card">
+      <h2>How Volumetric Weight Works</h2>
+      <p>
+        Shipping carriers look at both how heavy a box is on the scale and how much physical space it occupies. A large carton filled with light items—such as cushions, apparel, or packaging foam—takes up space that could otherwise hold denser freight.
+      </p>
+      <p>
+        Standard formula: <code>(Length × Width × Height) ÷ Divisor</code>. Common divisors are <strong>5000</strong> for centimeter/kilogram shipments and <strong>139</strong> for inch/pound shipments, though exact carrier rules vary by service and region.
+      </p>
+
+      <h3>Quick Example</h3>
+      <p>
+        Suppose a parcel measures <code>40 cm × 30 cm × 25 cm</code> (volume = <code>30,000 cm³</code>) with a divisor of <code>5000</code>. Its volumetric weight is <code>30,000 ÷ 5000 = 6.00 kg</code>. If the scale reads <code>3.2 kg</code>, the carrier will usually bill based on <code>6.00 kg</code>.
+      </p>
+
+      <h2>Frequently Asked Questions</h2>
+      <h3>Why is volumetric weight higher than actual weight on some boxes?</h3>
+      <p>
+        Oversized boxes with empty air or bulky lightweight contents generate high cubic dimensions relative to their scale weight.
+      </p>
+      <h3>Which divisor should I use?</h3>
+      <p>
+        Check your courier or freight rate card. Many express air services use 5000 (cm/kg) or 139 (in/lbs), while some regional or economy services use different divisors.
+      </p>
+      <h3>How can I reduce volumetric weight costs?</h3>
+      <p>
+        Use a snug box that fits the item closely, remove excess void fill where safe, and avoid shipping multiple separate small boxes when consolidating is cheaper.
+      </p>
+    </article>
+  </main>
+
+  <script>
+    const unitSelect = document.getElementById("unit-system");
+    const divisorInput = document.getElementById("divisor");
+    const actualInput = document.getElementById("actual-weight");
+    const lenInput = document.getElementById("length");
+    const widInput = document.getElementById("width");
+    const heiInput = document.getElementById("height");
+    const errMsg = document.getElementById("err-msg");
+    const resultBox = document.getElementById("result-box");
+
+    function updateUnitLabels() {
+      const isImperial = unitSelect.value === "imperial";
+      const dimUnit = isImperial ? "in" : "cm";
+      const wtUnit = isImperial ? "lbs" : "kg";
+      document.getElementById("len-label").textContent = `Length (${dimUnit})`;
+      document.getElementById("wid-label").textContent = `Width (${dimUnit})`;
+      document.getElementById("hei-label").textContent = `Height (${dimUnit})`;
+      document.getElementById("actual-label").textContent = `Actual Weight (${wtUnit}, optional)`;
+      divisorInput.value = isImperial ? "139" : "5000";
+    }
+
+    unitSelect.addEventListener("change", updateUnitLabels);
+
+    document.getElementById("vol-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      errMsg.textContent = "";
+
+      const l = parseFloat(lenInput.value);
+      const w = parseFloat(widInput.value);
+      const h = parseFloat(heiInput.value);
+      const divVal = parseFloat(divisorInput.value);
+      const actualVal = actualInput.value.trim() === "" ? null : parseFloat(actualInput.value);
+
+      if ([l, w, h, divVal].some((n) => Number.isNaN(n) || n <= 0)) {
+        errMsg.textContent = "Please enter positive numbers for length, width, height, and divisor.";
+        resultBox.style.display = "none";
+        return;
+      }
+
+      if (actualVal !== null && (Number.isNaN(actualVal) || actualVal < 0)) {
+        errMsg.textContent = "Actual weight cannot be negative.";
+        resultBox.style.display = "none";
+        return;
+      }
+
+      const wtUnit = unitSelect.value === "imperial" ? "lbs" : "kg";
+      const volWeight = (l * w * h) / divVal;
+
+      let chargeable = volWeight;
+      let basis = "Volumetric Weight";
+      let note = "Enter actual weight above to compare against volumetric weight.";
+
+      if (actualVal !== null) {
+        if (actualVal > volWeight) {
+          chargeable = actualVal;
+          basis = "Actual Weight";
+          note = "Actual weight is higher than volumetric weight for these dimensions.";
+        } else {
+          chargeable = volWeight;
+          basis = "Volumetric Weight";
+          note = "Volumetric weight is higher than actual weight, so dimensional weight usually applies.";
+        }
+      }
+
+      document.getElementById("vol-weight").textContent = `${volWeight.toFixed(2)} ${wtUnit}`;
+      document.getElementById("bill-weight").textContent = `${chargeable.toFixed(2)} ${wtUnit}`;
+      document.getElementById("bill-basis").textContent = basis;
+      document.getElementById("note-text").textContent = note;
+      resultBox.style.display = "block";
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", function () {
+      document.getElementById("vol-form").reset();
+      updateUnitLabels();
+      errMsg.textContent = "";
+      resultBox.style.display = "none";
+    });
+  </script>
+</body>
+</html>
