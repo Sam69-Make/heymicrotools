@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battery Backup Time Calculator – Estimate Inverter Runtime</title>
+  <meta
+    name="description"
+    content="Calculate inverter battery backup time in hours from battery Ah, voltage, and total appliance wattage. Includes inverter efficiency and depth of discharge options."
+  />
+  <link
+    rel="canonical"
+    href="https://heymicrotools.pages.dev/battery-backup-calculator.html"
+  />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Battery Backup Time Calculator",
+      "url": "https://heymicrotools.pages.dev/battery-backup-calculator.html",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do you calculate battery backup time for an inverter?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Multiply battery capacity in Ah by battery voltage to get total watt-hours, multiply by usable depth of discharge and inverter efficiency, then divide by total load in watts."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is real battery backup shorter than Ah × V ÷ Watts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Inverters lose some power as heat during conversion, and deep-discharging lead-acid batteries fully reduces lifespan, so usable capacity is typically lower than raw rated Ah."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens if I use multiple batteries in series or parallel?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Enter the combined bank voltage (for example 24V for two 12V batteries in series) and the total bank Ah capacity (for example 300Ah for two 150Ah batteries in parallel)."
+          }
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #141b24;
+      --muted: #556273;
+      --border: #dce3ec;
+      --accent: #0f5c9e;
+      --accent-soft: #eef5fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.85rem; line-height: 1.25; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    h3 { margin: 16px 0 6px; font-size: 1.05rem; }
+    p.lead { margin: 0 0 18px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .result {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #c6dcf2;
+      display: none;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.82rem; color: var(--muted); }
+    .stat-value { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .error { color: #b42318; font-size: 0.9rem; margin-top: 10px; min-height: 20px; }
+    code {
+      background: #eef2f6;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>Battery Backup Time Calculator</h1>
+      <p class="lead">
+        Estimate how many hours your battery bank can power connected appliances based on capacity, voltage, load, efficiency, and usable discharge depth.
+      </p>
+
+      <form id="backup-form">
+        <div class="grid">
+          <div>
+            <label for="ah">Battery Capacity (Ah)</label>
+            <input id="ah" type="number" step="any" min="1" value="150" required />
+          </div>
+          <div>
+            <label for="voltage">System Voltage (V)</label>
+            <select id="voltage">
+              <option value="12" selected>12V</option>
+              <option value="24">24V</option>
+              <option value="48">48V</option>
+            </select>
+          </div>
+          <div>
+            <label for="load-watts">Total Load (Watts)</label>
+            <input id="load-watts" type="number" step="any" min="1" value="300" required />
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top: 14px;">
+          <div>
+            <label for="efficiency">Inverter Efficiency (%)</label>
+            <input id="efficiency" type="number" step="any" min="50" max="100" value="85" required />
+          </div>
+          <div>
+            <label for="dod">Usable Depth of Discharge (%)</label>
+            <input id="dod" type="number" step="any" min="10" max="100" value="80" required />
+          </div>
+        </div>
+
+        <div id="err-msg" class="error" role="alert"></div>
+
+        <div class="actions">
+          <button type="submit">Calculate Backup Time</button>
+          <button type="button" class="secondary" id="reset-btn">Reset</button>
+        </div>
+      </form>
+
+      <div id="result-box" class="result" aria-live="polite">
+        <strong>Estimated Backup Summary</strong>
+        <div class="result-grid">
+          <div class="stat-box">
+            <div class="stat-label">Estimated Backup Time</div>
+            <div class="stat-value" id="backup-hrs">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Stored Energy</div>
+            <div class="stat-value" id="total-wh">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Usable AC Output Energy</div>
+            <div class="stat-value" id="usable-wh">-</div>
+          </div>
+        </div>
+        <p id="note-text" style="margin: 12px 0 0; font-size: 0.9rem; color: var(--muted);"></p>
+      </div>
+    </section>
+
+    <article class="card">
+      <h2>How Battery Backup Time Is Calculated</h2>
+      <p>
+        Backup duration depends on how much energy your battery bank stores, how much of that energy you safely draw, how efficiently the inverter converts DC to AC power, and how many watts your appliances draw at once.
+      </p>
+      <p>
+        Formula: <code>Backup Hours = (Ah × Voltage × Efficiency × DoD) ÷ Load Watts</code> (with percentages entered as decimals, such as <code>0.85</code> for 85% and <code>0.80</code> for 80%).
+      </p>
+
+      <h3>Quick Example</h3>
+      <p>
+        A <code>150 Ah</code>, <code>12V</code> battery stores <code>1,800 Wh</code>. With <code>85%</code> inverter efficiency, <code>80%</code> usable depth of discharge, and a steady <code>300 W</code> load, usable energy is <code>1,800 × 0.85 × 0.80 = 1,224 Wh</code>, giving roughly <code>4.08 hours</code> of backup.
+      </p>
+
+      <h2>Frequently Asked Questions</h2>
+      <h3>Why is 80% depth of discharge commonly used for estimates?</h3>
+      <p>
+        Draining batteries all the way to empty on every cycle stresses cells and shortens battery life. Limiting depth of discharge helps protect long-term performance, though exact limits vary by battery chemistry and manufacturer specs.
+      </p>
+      <h3>How does battery age or temperature affect backup?</h3>
+      <p>
+        Older batteries hold less charge than rated capacity, and cold temperatures can temporarily lower available capacity and voltage under heavy loads.
+      </p>
+      <h3>What if my load changes during an outage?</h3>
+      <p>
+        This estimate assumes a steady average wattage. Turning off high-draw appliances increases runtime, while motor startups or surges can briefly demand higher power.
+      </p>
+    </article>
+  </main>
+
+  <script>
+    const ahInput = document.getElementById("ah");
+    const voltageSelect = document.getElementById("voltage");
+    const loadInput = document.getElementById("load-watts");
+    const effInput = document.getElementById("efficiency");
+    const dodInput = document.getElementById("dod");
+    const errMsg = document.getElementById("err-msg");
+    const resultBox = document.getElementById("result-box");
+
+    function formatHours(hrs) {
+      const wholeHrs = Math.floor(hrs);
+      const mins = Math.round((hrs - wholeHrs) * 60);
+      if (mins === 60) {
+        return `${wholeHrs + 1}h 0m (${(wholeHrs + 1).toFixed(2)} hrs)`;
+      }
+      return `${wholeHrs}h ${mins}m (${hrs.toFixed(2)} hrs)`;
+    }
+
+    document.getElementById("backup-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      errMsg.textContent = "";
+
+      const ah = parseFloat(ahInput.value);
+      const v = parseFloat(voltageSelect.value);
+      const watts = parseFloat(loadInput.value);
+      const effPct = parseFloat(effInput.value);
+      const dodPct = parseFloat(dodInput.value);
+
+      if ([ah, v, watts].some((n) => Number.isNaN(n) || n <= 0)) {
+        errMsg.textContent = "Please enter valid positive numbers for Ah, voltage, and load watts.";
+        resultBox.style.display = "none";
+        return;
+      }
+
+      if (Number.isNaN(effPct) || effPct <= 0 || effPct > 100 || Number.isNaN(dodPct) || dodPct <= 0 || dodPct > 100) {
+        errMsg.textContent = "Efficiency and depth of discharge must be between 1% and 100%.";
+        resultBox.style.display = "none";
+        return;
+      }
+
+      const totalWh = ah * v;
+      const usableWh = totalWh * (effPct / 100) * (dodPct / 100);
+      const hours = usableWh / watts;
+
+      document.getElementById("backup-hrs").textContent = formatHours(hours);
+      document.getElementById("total-wh").textContent = `${Math.round(totalWh).toLocaleString()} Wh`;
+      document.getElementById("usable-wh").textContent = `${Math.round(usableWh).toLocaleString()} Wh`;
+      document.getElementById("note-text").textContent =
+        `Calculated at ${watts}W load, ${effPct}% efficiency, and ${dodPct}% usable capacity.`;
+      resultBox.style.display = "block";
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", function () {
+      document.getElementById("backup-form").reset();
+      errMsg.textContent = "";
+      resultBox.style.display = "none";
+    });
+  </script>
+</body>
+</html>
