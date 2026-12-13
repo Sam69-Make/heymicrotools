@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unit Converter – Length, Weight &amp; Temperature</title>
+  <meta
+    name="description"
+    content="Convert length (cm, m, km, inch, ft, mi), weight (g, kg, lb, oz), and temperature (°C, °F, K) in your browser. Free tool with quick formulas and FAQs."
+  />
+  <link
+    rel="canonical"
+    href="https://heymicrotools.pages.dev/unit-converter.html"
+  />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Unit Converter",
+      "url": "https://heymicrotools.pages.dev/unit-converter.html",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do you convert kilograms to pounds and vice versa?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Multiply kilograms by 2.20462 to get pounds, or divide pounds by 2.20462 to get kilograms."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do you convert Celsius to Fahrenheit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Multiply the Celsius temperature by 1.8 (or 9/5) and add 32 to get Fahrenheit."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do you convert centimeters to inches and feet?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Divide centimeters by 2.54 to get inches, and divide inches by 12 (or centimeters by 30.48) to get feet."
+          }
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #141b24;
+      --muted: #556273;
+      --border: #dce3ec;
+      --accent: #0f5c9e;
+      --accent-soft: #eef5fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.85rem; line-height: 1.25; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    h3 { margin: 16px 0 6px; font-size: 1.05rem; }
+    p.lead { margin: 0 0 18px; color: var(--muted); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button.primary {
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .result {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #c6dcf2;
+    }
+    .res-main {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .error { color: #b42318; font-size: 0.9rem; margin-top: 10px; min-height: 20px; }
+    code {
+      background: #eef2f6;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>Unit Converter</h1>
+      <p class="lead">
+        Convert everyday length, weight, and temperature measurements instantly in your browser.
+      </p>
+
+      <div class="tabs" role="tablist" aria-label="Measurement categories">
+        <button type="button" class="tab-btn active" data-cat="length">Length</button>
+        <button type="button" class="tab-btn" data-cat="weight">Weight</button>
+        <button type="button" class="tab-btn" data-cat="temperature">Temperature</button>
+      </div>
+
+      <form id="conv-form">
+        <div class="grid">
+          <div>
+            <label for="val-input">Value</label>
+            <input id="val-input" type="number" step="any" value="100" required />
+          </div>
+          <div>
+            <label for="from-unit">From</label>
+            <select id="from-unit"></select>
+          </div>
+          <div>
+            <label for="to-unit">To</label>
+            <select id="to-unit"></select>
+          </div>
+        </div>
+
+        <div id="err-msg" class="error" role="alert"></div>
+
+        <div class="actions">
+          <button type="submit" class="primary">Convert</button>
+          <button type="button" class="secondary" id="swap-btn">Swap Units</button>
+          <button type="button" class="secondary" id="reset-btn">Reset</button>
+        </div>
+      </form>
+
+      <div id="result-box" class="result" aria-live="polite">
+        <div style="font-size: 0.85rem; color: var(--muted);">Converted Result</div>
+        <div class="res-main" id="res-val">-</div>
+        <p id="note-text" style="margin: 8px 0 0; font-size: 0.9rem; color: var(--muted);"></p>
+      </div>
+    </section>
+
+    <article class="card">
+      <h2>Common Conversion Formulas</h2>
+      <p>
+        Standard unit conversions let you move between metric and imperial systems without guesswork.
+      </p>
+      <p>
+        <strong>Length:</strong> <code>1 inch = 2.54 cm</code>, <code>1 foot = 30.48 cm</code>, <code>1 mile = 1.60934 km</code>.<br />
+        <strong>Weight:</strong> <code>1 kg = 2.20462 lb</code>, <code>1 lb = 453.592 g</code>, <code>1 oz = 28.3495 g</code>.<br />
+        <strong>Temperature:</strong> <code>°F = (°C × 9/5) + 32</code> and <code>°C = (°F - 32) × 5/9</code>.
+      </p>
+
+      <h3>Quick Example</h3>
+      <p>
+        Converting <code>100 cm</code> to inches gives <code>39.3701 in</code> (<code>100 ÷ 2.54</code>), and <code>25 °C</code> equals <code>77 °F</code>.
+      </p>
+
+      <h2>Frequently Asked Questions</h2>
+      <h3>Why do some conversions show decimals?</h3>
+      <p>
+        Many metric-to-imperial relationships use exact or repeating decimal factors, such as <code>2.20462262...</code> pounds per kilogram.
+      </p>
+      <h3>Can temperature go below zero in this converter?</h3>
+      <p>
+        Yes. Negative values are supported for Celsius, Fahrenheit, and Kelvin (above absolute zero).
+      </p>
+      <h3>Does conversion happen offline or on a server?</h3>
+      <p>
+        Everything runs locally in your browser with JavaScript—no data is sent to a server.
+      </p>
+    </article>
+  </main>
+
+  <script>
+    const unitCatalog = {
+      length: {
+        units: [
+          { id: "mm", label: "Millimeter (mm)", toMeter: 0.001 },
+          { id: "cm", label: "Centimeter (cm)", toMeter: 0.01 },
+          { id: "m", label: "Meter (m)", toMeter: 1 },
+          { id: "km", label: "Kilometer (km)", toMeter: 1000 },
+          { id: "in", label: "Inch (in)", toMeter: 0.0254 },
+          { id: "ft", label: "Foot (ft)", toMeter: 0.3048 },
+          { id: "yd", label: "Yard (yd)", toMeter: 0.9144 },
+          { id: "mi", label: "Mile (mi)", toMeter: 1609.344 }
+        ],
+        defaultFrom: "cm",
+        defaultTo: "in",
+        defaultVal: "100"
+      },
+      weight: {
+        units: [
+          { id: "mg", label: "Milligram (mg)", toGram: 0.001 },
+          { id: "g", label: "Gram (g)", toGram: 1 },
+          { id: "kg", label: "Kilogram (kg)", toGram: 1000 },
+          { id: "oz", label: "Ounce (oz)", toGram: 28.349523125 },
+          { id: "lb", label: "Pound (lb)", toGram: 453.59237 }
+        ],
+        defaultFrom: "kg",
+        defaultTo: "lb",
+        defaultVal: "10"
+      },
+      temperature: {
+        units: [
+          { id: "c", label: "Celsius (°C)" },
+          { id: "f", label: "Fahrenheit (°F)" },
+          { id: "k", label: "Kelvin (K)" }
+        ],
+        defaultFrom: "c",
+        defaultTo: "f",
+        defaultVal: "25"
+      }
+    };
+
+    let currentCat = "length";
+    const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+    const valInput = document.getElementById("val-input");
+    const fromSelect = document.getElementById("from-unit");
+    const toSelect = document.getElementById("to-unit");
+    const errMsg = document.getElementById("err-msg");
+    const resVal = document.getElementById("res-val");
+    const noteText = document.getElementById("note-text");
+
+    function populateUnits(cat, resetDefaultVal = true) {
+      currentCat = cat;
+      const cfg = unitCatalog[cat];
+      fromSelect.innerHTML = "";
+      toSelect.innerHTML = "";
+      cfg.units.forEach((u) => {
+        const opt1 = document.createElement("option");
+        opt1.value = u.id;
+        opt1.textContent = u.label;
+        fromSelect.appendChild(opt1);
+
+        const opt2 = document.createElement("option");
+        opt2.value = u.id;
+        opt2.textContent = u.label;
+        toSelect.appendChild(opt2);
+      });
+      fromSelect.value = cfg.defaultFrom;
+      toSelect.value = cfg.defaultTo;
+      if (resetDefaultVal) valInput.value = cfg.defaultVal;
+      runConversion();
+    }
+
+    function convertTemp(val, from, to) {
+      let celsius;
+      if (from === "c") celsius = val;
+      else if (from === "f") celsius = (val - 32) * (5 / 9);
+      else celsius = val - 273.15;
+
+      if (to === "c") return celsius;
+      if (to === "f") return celsius * (9 / 5) + 32;
+      return celsius + 273.15;
+    }
+
+    function runConversion() {
+      errMsg.textContent = "";
+      const raw = valInput.value.trim();
+      const num = parseFloat(raw);
+      if (raw === "" || Number.isNaN(num)) {
+        errMsg.textContent = "Please enter a valid number.";
+        resVal.textContent = "-";
+        noteText.textContent = "";
+        return;
+      }
+
+      const fromId = fromSelect.value;
+      const toId = toSelect.value;
+
+      if (currentCat === "temperature") {
+        if (fromId === "k" && num < 0) {
+          errMsg.textContent = "Kelvin cannot be below 0 K.";
+          resVal.textContent = "-";
+          noteText.textContent = "";
+          return;
+        }
+        const out = convertTemp(num, fromId, toId);
+        if (toId === "k" && out < 0) {
+          errMsg.textContent = "Result is below absolute zero (0 K).";
+          resVal.textContent = "-";
+          noteText.textContent = "";
+          return;
+        }
+        const unitLabel = toSelect.options[toSelect.selectedIndex].text;
+        resVal.textContent = `${out.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${unitLabel}`;
+        noteText.textContent = `${num} (${fromSelect.options[fromSelect.selectedIndex].text}) converted to ${unitLabel}.`;
+        return;
+      }
+
+      if (num < 0) {
+        errMsg.textContent = "Length and weight values cannot be negative.";
+        resVal.textContent = "-";
+        noteText.textContent = "";
+        return;
+      }
+
+      const list = unitCatalog[currentCat].units;
+      const fObj = list.find((x) => x.id === fromId);
+      const tObj = list.find((x) => x.id === toId);
+      const factorKey = currentCat === "length" ? "toMeter" : "toGram";
+      const baseAmount = num * fObj[factorKey];
+      const converted = baseAmount / tObj[factorKey];
+
+      resVal.textContent = `${converted.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${tObj.label}`;
+      noteText.textContent = `${num} ${fObj.label} = ${converted.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${tObj.label}.`;
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        populateUnits(btn.dataset.cat, true);
+      });
+    });
+
+    document.getElementById("conv-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runConversion();
+    });
+
+    valInput.addEventListener("input", runConversion);
+    fromSelect.addEventListener("change", runConversion);
+    toSelect.addEventListener("change", runConversion);
+
+    document.getElementById("swap-btn").addEventListener("click", () => {
+      const temp = fromSelect.value;
+      fromSelect.value = toSelect.value;
+      toSelect.value = temp;
+      runConversion();
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      populateUnits(currentCat, true);
+    });
+
+    populateUnits("length", false);
+  </script>
+</body>
+</html>
